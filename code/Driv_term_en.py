@@ -48,11 +48,13 @@ import urllib.parse
 import urllib.request
 import webbrowser
 
+import drive_share
+
 CONFIG_DIR = os.path.join(os.path.expanduser("~"), ".drive_terminal")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "config.json")
 TOKENS_FILE = os.path.join(CONFIG_DIR, "tokens.json")
 
-SCOPE = "https://www.googleapis.com/auth/drive"
+SCOPE = "https://www.googleapis.com/auth/drive " + drive_share.EXTRA_SCOPES
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API = "https://www.googleapis.com/drive/v3"
@@ -97,6 +99,7 @@ TEXT_EXTS = {".txt", ".md", ".py", ".log", ".csv", ".json", ".yml", ".yaml", ".i
 HELP = ("  [number] open | b back | h home | n/p page | s search | c shared with me\n"
         "  d SEL download | t SEL trash | u upload | m new folder   (SEL: 3 | 1-4 | 1,3,7 | all)\n"
         "  cp SEL copy | mv SEL cut/move   (to another folder of your Drive)\n"
+        "  sh N share | ln N copy link\n"
         "  r reload | x log out | q quit   (Ctrl+C cancels a transfer)")
 
 
@@ -638,7 +641,8 @@ class Auth:
         with self.lock:
             if self.access and time.time() < self.exp - 60:
                 return self.access
-            rt = load_json(TOKENS_FILE).get(self.email.lower(), {}).get("refresh_token")
+            saved = load_json(TOKENS_FILE).get(self.email.lower(), {})
+            rt = saved.get("refresh_token") if saved.get("scope") == SCOPE else None
             if rt:
                 try:
                     d = post_form(TOKEN_URL, {"client_id": self.cfg["client_id"],
@@ -727,7 +731,7 @@ class Auth:
             self.email = real
         if d.get("refresh_token"):
             t = load_json(TOKENS_FILE)
-            t[real.lower()] = {"refresh_token": d["refresh_token"]}
+            t[real.lower()] = {"refresh_token": d["refresh_token"], "scope": SCOPE}
             save_json(TOKENS_FILE, t)
 
 
@@ -881,15 +885,19 @@ class Drive:
         raw = r.read()
         return json.loads(raw) if raw else {}
 
+    @staticmethod
+    def parse(raw):
+        return json.loads(raw) if raw else {}
+
     # ---- listing
-    def _list_q(self, q, order=True):
+    def _list_q(self, q, order=True, sort="folder,name"):
         out, token = [], None
         while True:
             params = {"q": q, "pageSize": 1000,
-                      "fields": "nextPageToken,files(id,name,mimeType,size,md5Checksum,modifiedTime,parents,shortcutDetails)",
+                      "fields": "nextPageToken,files(id,name,mimeType,size,md5Checksum,modifiedTime,parents,shortcutDetails,sharingUser(emailAddress))",
                       "supportsAllDrives": "true", "includeItemsFromAllDrives": "true"}
             if order:
-                params["orderBy"] = "folder,name"
+                params["orderBy"] = sort
             if token:
                 params["pageToken"] = token
             d = self.call("/files", params)
@@ -900,7 +908,7 @@ class Drive:
 
     def list(self, kind, ident):
         if kind == "shared":
-            q = "sharedWithMe = true and trashed = false"
+            return self._list_q("sharedWithMe = true and trashed = false", sort="sharedWithMeTime desc")
         elif kind == "search":
             term = ident.replace("\\", "\\\\").replace("'", "\\'")
             q = "name contains '%s' and trashed = false" % term
@@ -1545,9 +1553,12 @@ def file_menu(drive, f):
             print("Size    : %s" % human(int(f["size"])))
         print("\n  1) View     2) Download     3) Information")
         print("  4) Move to trash                 0) Back")
+        print("  5) Share")
         op = input("\n> ").strip()
         try:
-            if op == "1":
+            if op == "5":
+                drive_share.share_menu(drive, f)
+            elif op == "1":
                 drive.view(f)
                 pause()
             elif op == "2":
@@ -1711,7 +1722,8 @@ def browse(drive, root_id):
         pages = max(1, -(-len(items) // PAGE_SIZE))
         page = max(0, min(page, pages - 1))
         cols = shutil.get_terminal_size((100, 24)).columns
-        namew = max(20, min(cols - 38, 80))
+        extra = 30 if kind == "shared" else 0
+        namew = max(20, min(cols - 38 - extra, 80))
         clear()
         print("=== Drive: %s ===" % drive.auth.email)
         print("Path: %s\n" % " / ".join(s[2] for s in stack))
@@ -1719,7 +1731,8 @@ def browse(drive, root_id):
         print("-" * min(cols - 1, namew + 36))
         start = page * PAGE_SIZE
         for i, f in enumerate(items[start:start + PAGE_SIZE], start + 1):
-            print(row(i, f, namew))
+            who = f.get("sharingUser", {}).get("emailAddress", "") if kind == "shared" else ""
+            print((row(i, f, namew) + "  " + who[:28]).rstrip())
         if not items:
             print("  (empty)")
         print("\nPage %d/%d - %d items\n%s" % (page + 1, pages, len(items), HELP))
@@ -1819,6 +1832,15 @@ def browse(drive, root_id):
                         items = None
                     else:
                         notice = "Cancelled."
+            elif low[:3] in ("sh ", "ln "):
+                n = low[3:].strip()
+                if not n.isdigit() or not 1 <= int(n) <= len(items):
+                    notice = "Number out of range."
+                elif low[:2] == "sh":
+                    drive_share.share_menu(drive, resolve(items[int(n) - 1]))
+                else:
+                    drive_share.copy_link(drive, resolve(items[int(n) - 1]))
+                    drive_share.pause()
             elif low.isdigit():
                 n = int(low)
                 if not 1 <= n <= len(items):
@@ -1855,6 +1877,7 @@ def main():
     except Exception:
         pass
 
+    drive_share.configure("en", (DriveError, OSError))
     cfg = ensure_config()
     print("=== Google Drive in the terminal ===\n")
     email = input("email: ").strip()
