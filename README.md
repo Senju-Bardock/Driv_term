@@ -22,15 +22,16 @@ Driv_term is a single Python script that uses **only the Python standard library
 12. [Downloading](#downloading)
 13. [Uploading](#uploading)
 14. [Moving to trash](#moving-to-trash)
-15. [Google Docs, Sheets and Slides](#google-docs-sheets-and-slides)
-16. [Performance tuning](#performance-tuning)
-17. [Where your data is stored](#where-your-data-is-stored)
-18. [Security and privacy](#security-and-privacy)
-19. [Command-line options](#command-line-options)
-20. [How it works internally](#how-it-works-internally)
-21. [Limitations](#limitations)
-22. [Troubleshooting](#troubleshooting)
-23. [FAQ](#faq)
+15. [Sharing](#sharing)
+16. [Google Docs, Sheets and Slides](#google-docs-sheets-and-slides)
+17. [Performance tuning](#performance-tuning)
+18. [Where your data is stored](#where-your-data-is-stored)
+19. [Security and privacy](#security-and-privacy)
+20. [Command-line options](#command-line-options)
+21. [How it works internally](#how-it-works-internally)
+22. [Limitations](#limitations)
+23. [Troubleshooting](#troubleshooting)
+24. [FAQ](#faq)
 
 ---
 
@@ -45,6 +46,7 @@ Driv_term is a single Python script that uses **only the Python standard library
 - **Whole-folder upload and download**, preserving the directory structure.
 - **Friendly upload picker.** Press `u` and choose files and folders with your system's file dialog (several at once). No more typing long paths. Without a graphical interface (SSH, servers) it falls back to typed paths automatically.
 - **Download and delete several items at once.** `d 1-3,5` downloads files and folders in a single batch with one progress bar, and `t 2,4-6` moves them to the trash. `all` selects everything.
+- **Sharing from the terminal.** Share a file or folder with several people at once (viewer, commenter or editor), with an optional message, change roles, stop sharing, switch between *Restricted* and *Anyone with the link*, and copy the link to your clipboard. While you type an email address, live suggestions appear below it, like in Drive.
 - **One global progress bar** with total size, percentage, current speed and estimated time remaining.
 - **Built-in viewer.** Read text files, Google Docs, Slides and the first sheet of a Google Sheet directly in the terminal, with paging. Other files are opened with your system's default application.
 - **Automatic export** of native Google files (Docs, Sheets, Slides, Drawings) to Office/PDF/PNG formats.
@@ -61,11 +63,12 @@ Driv_term is a single Python script that uses **only the Python standard library
 | --- | --- |
 | `code/Driv_term_en.py` | Python source code, **English** interface. |
 | `code/Driv_term_es.py` | Python source code, **Spanish** interface. |
+| `code/drive_share.py` | Sharing module used by **both** versions. It must stay in the same folder as the `.py` files. |
 | `Driv_term_en.exe` | Ready-to-run Windows executable, **English** interface. |
 | `Driv_term_es.exe` | Ready-to-run Windows executable, **Spanish** interface. |
 | `README.md` | This document. |
 
-> If you prefer not to run a pre-built binary, run the Python source from the `code/` folder instead. It is a single readable file and you can inspect everything it does.
+> If you prefer not to run a pre-built binary, run the Python source from the `code/` folder instead. It is just a few readable files (one per language plus `drive_share.py`) and you can inspect everything they do.
 
 ---
 
@@ -100,6 +103,8 @@ python3 Driv_term_en.py
 
 On Windows, use `python` instead of `python3`. Use `Driv_term_es.py` instead for the Spanish interface.
 
+Keep `drive_share.py` in the same folder as the script you run. The `.exe` files already include it.
+
 ### Option B: Windows executable
 
 1. Download `Driv_term_en.exe` (English) or `Driv_term_es.exe` (Spanish) from this repository.
@@ -118,11 +123,12 @@ Windows SmartScreen or your antivirus may warn about unsigned executables downlo
 Google does not allow third-party programs to use a username and password. Instead, every user creates their **own** free OAuth client, so the app can access **only your** Drive and nobody else's. You do this **once**.
 
 1. Open the [Google Cloud Console](https://console.cloud.google.com/) and **create a project** (any name).
-2. Go to **APIs & Services → Library**, search for **Google Drive API** and click **Enable**.
+2. Go to **APIs & Services → Library**, search for **Google Drive API** and click **Enable**. Do the same for **People API** (needed for the email suggestions when sharing).
 3. Go to **APIs & Services → OAuth consent screen**:
    - Choose user type **External**.
    - Fill in the required app information (app name, your email).
    - Under **Test users**, **add your own Google email address**.
+   - Under **Data access** (or **Scopes**), add `.../auth/drive`, `.../auth/contacts.readonly` and `.../auth/contacts.other.readonly`.
 4. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**:
    - Application type: **Desktop app**.
 5. **Download the JSON file** (or copy the *client ID* and *client secret*).
@@ -177,6 +183,7 @@ Details:
 - The program waits up to **5 minutes** for you to authorize. Press `Ctrl+C` to cancel.
 - The flow uses **PKCE** (S256) and a random `state` value to protect against interception and forgery.
 - If you sign in with a different Google account than the email you typed, the program warns you and uses the account you actually signed in with.
+- On the consent page, tick **all** the checkboxes (or *Select all*). Google leaves optional permissions unticked, and without the contacts permission the email suggestions cannot load. Driv_term detects this and offers to authorize again.
 - While your app is in "Testing" mode, Google shows a warning screen saying the app is not verified. This is normal because it is *your own* app: click **Advanced** and continue.
 
 ---
@@ -198,6 +205,7 @@ Path: My Drive / Projects
 Page 1/1 - 5 items
   [number] open | b back | h home | n/p page | s search | c shared with me
   d SEL download | t SEL trash | u upload | m new folder   (SEL: 3 | 1-4 | 1,3,7 | all)
+  sh N share | ln N copy link
   r reload | x log out | q quit   (Ctrl+C cancels a transfer)
 
 >
@@ -215,6 +223,8 @@ Page 1/1 - 5 items
 
 Folders are listed first, then files, both sorted by name. The list is paginated with **15 items per page**. The layout adapts to the width of your terminal.
 
+In the **Shared with me** view (`c`) the newest items come first and an extra column shows who shared each one.
+
 ---
 
 ## Command reference
@@ -228,11 +238,13 @@ Type a command at the `>` prompt and press Enter.
 | `h` | Go back to the root ("My Drive"). |
 | `n` / `p` | Next / previous page. |
 | `s` | Search by name (items whose name *contains* the text you type). |
-| `c` | Show files **shared with you**. |
+| `c` | Show files **shared with you**, newest first, with a *shared by* column. |
 | `d SEL` | Download one or **several** items (files and/or folders), e.g. `d 3`, `d 1-4`, `d 1,3,7`, `d all`. See [Selecting several items](#selecting-several-items). |
 | `t SEL` | Move one or **several** items to the Drive trash (after confirmation). Same selection syntax as `d`. |
 | `u` | Upload files and/or folders into the current folder using the system file picker. |
 | `m` | Create a new folder in the current folder. |
+| `sh N` | Open the [sharing screen](#sharing) for item `N`. |
+| `ln N` | Copy the link of item `N` to the clipboard. |
 | `r` | Reload the current listing. |
 | `x` | Log out and delete the saved token for this account from this computer. |
 | `q` | Quit. |
@@ -241,6 +253,7 @@ Type a command at the `>` prompt and press Enter.
 Notes:
 
 - `u` and `m` only work **inside a folder**, not inside search results or "Shared with me". Enter a folder first.
+- `sh` and `ln` work everywhere, including search results and "Shared with me".
 - After an upload, folder creation or moving items to the trash, the list is refreshed automatically.
 
 ---
@@ -271,7 +284,7 @@ Type    : application/pdf
 Size    : 2.4 MB
 
   1) View     2) Download     3) Information
-  4) Move to trash                 0) Back
+  4) Move to trash     5) Share     0) Back
 ```
 
 ### 1) View
@@ -295,6 +308,10 @@ Shows metadata: ID, name, MIME type, size, creation and modification times, web 
 ### 4) Move to trash
 
 After confirmation (`y`), moves the file to the **Drive trash**. This is **not** a permanent deletion: you can restore the file from the trash in Google Drive. To trash several items at once, use `t` on the main screen (see [Moving to trash](#moving-to-trash)).
+
+### 5) Share
+
+Opens the [sharing screen](#sharing) for the file.
 
 ---
 
@@ -467,6 +484,63 @@ How it works:
 
 ---
 
+## Sharing
+
+Share a file or folder with `sh N` on the main screen (`N` is the number in the `#` column), or choose **5) Share** in a file's menu. It offers what Drive's *Share* dialog offers.
+
+```
+Share 'Project'
+
+People with access:
+    1  Editor       friend@gmail.com
+    -  Owner        you@gmail.com
+
+General access: Restricted
+
+  1) Add people      2) Change role    3) Remove access
+  4) General access  5) Copy link      6) Settings        0) Back
+```
+
+### Add people
+
+1. Choose `1) Add people` and start typing an email address. Suggestions appear below the line (see [Email suggestions](#email-suggestions)).
+2. Press **Enter** to add the highlighted suggestion (or the text you typed). Repeat for as many people as you want. Press Enter on an empty line to continue.
+3. Choose the role: `1) Editor` (default), `2) Commenter` or `3) Viewer`. It applies to everyone added in this step.
+4. Choose whether to notify them. If you do, you can type an optional message (several lines; an empty line ends it, and you can leave it blank).
+5. Confirm. From this last prompt you can also press `l` to copy the link, `g` for general access or `s` for settings before sending.
+
+Keys while typing an address: **Up/Down** choose a suggestion, **Tab** completes it, **Backspace** on an empty line removes the last added person and **Esc** cancels. An entry without `@` gets `@gmail.com` appended. Addresses are sent one at a time and each result is shown as `OK` or `FAIL` with the reason.
+
+### Email suggestions
+
+Suggestions come from your Google contacts, from the people you have exchanged email with (what Drive calls *other contacts*) and from the people who appear in your Drive files. They are loaded once per session and kept only in memory. They need **People API** enabled and the contacts permissions granted (see [First-time setup](#first-time-setup-getting-google-oauth-credentials)). Without them, sharing still works but you must type the full address.
+
+### Change role and stop sharing
+
+- `2) Change role` and `3) Remove access` ask for the numbers shown in *People with access*, using the same style as elsewhere (`1,3` or `all`). The owner (`-`) cannot be changed.
+- Access inherited from a parent folder cannot be removed from the item itself; Google returns an error and nothing changes.
+
+### General access
+
+`4) General access` switches between **Restricted** (only people added) and **Anyone with the link**, with the role you choose for link visitors.
+
+### Copy link
+
+`5) Copy link`, or `ln N` on the main screen, copies the link to the clipboard (Windows `clip`, macOS `pbcopy`, Linux `wl-copy`, `xclip` or `xsel`). If no clipboard tool is available, the link is printed instead. Copying the link **does not change who has access**: use *General access* for that.
+
+### Settings
+
+`6) Settings` toggles the options shown in Drive:
+
+- **Editors can change permissions and share.**
+- **Limit access to this folder** (folders only).
+
+### Shared with me
+
+Press `c` on the main screen. The newest items come first and the *shared by* column shows the sender's address.
+
+---
+
 ## Google Docs, Sheets and Slides
 
 Native Google files have no real size and cannot be downloaded as-is, so they are **exported**. When downloading a single file you choose the format. When downloading a **folder**, the first format in each list is used.
@@ -523,7 +597,7 @@ Everything lives in a hidden folder in your home directory:
 | File | Contents |
 | --- | --- |
 | `~/.drive_terminal/config.json` | Your OAuth `client_id` and `client_secret`. |
-| `~/.drive_terminal/tokens.json` | The refresh token for each account you signed in with. |
+| `~/.drive_terminal/tokens.json` | The refresh token for each account you signed in with, and the permissions that were requested for it (so the app asks again after an update that needs more). |
 
 On Linux and macOS these files are created with permissions **`600`** (readable and writable only by you). On Windows, `~` is your user profile (`C:\Users\<you>`).
 
@@ -538,6 +612,7 @@ Downloaded files go where you choose. Files opened with **View** (non-text) go t
 - **Your own credentials.** Nothing is sent to any server other than Google's. There is no telemetry, no analytics and no third-party backend.
 - **Redirect safety.** The HTTP layer only follows redirects to Google domains (`*.googleapis.com`, `*.googleusercontent.com`, `*.google.com`) and refuses anything else.
 - **Full Drive scope.** The app requests `https://www.googleapis.com/auth/drive`, which gives it read/write access to your Drive. This is needed to browse everything, upload and trash files. You can revoke it at any time at <https://myaccount.google.com/permissions>.
+- **Contacts (read-only).** For email suggestions the app also requests `contacts.readonly` and `contacts.other.readonly`. Contacts are loaded into memory only when you open the share screen; they are never written to disk or sent anywhere except between you and Google.
 - **Protect your token file.** Anyone who can read `tokens.json` together with `config.json` can access your Drive. Do not share or commit the `~/.drive_terminal` folder.
 - **Log out** with `x` to delete the saved token for the account.
 - **Trash is reversible.** The program never permanently deletes files.
@@ -563,6 +638,7 @@ This section is for the curious and for contributors.
 | `Auth` | OAuth 2.0 loopback + PKCE login, token refresh (thread-safe), token storage. |
 | `Http` | HTTPS layer with one persistent connection **per thread and host**, automatic retries with exponential backoff and jitter, 401 token refresh, safe redirect handling. |
 | `Drive` | Drive API v3 calls: listing, search, batch listing, downloads (single, folder and multi-selection batch), exports, uploads (files and folders in one batch), folder creation and moving to trash. |
+| `drive_share.py` | Sharing screens, permission calls, general access and settings, contact loading and the live email suggestion input. Shared by both language versions. |
 | `FileJob` | One file to download, which may consist of several parts. |
 | `Progress` | A thread-safe global progress bar with smoothed speed and ETA. |
 | `browse()` / `file_menu()` | The interactive terminal interface. |
@@ -596,6 +672,14 @@ This section is for the curious and for contributors.
 - Recursive downloads use queries like `('id1' in parents or 'id2' in parents ...)` in batches of 30 folders and map the results back to their parents.
 - Shared Drives are supported through `supportsAllDrives` and `includeItemsFromAllDrives`.
 
+**Sharing**
+
+- People are added with one `POST /files/{id}/permissions` per address, sent sequentially (Drive rejects concurrent permission changes on one file). Roles are changed with `PATCH` and removed with `DELETE` on `/permissions/{id}`.
+- *Anyone with the link* is a permission of type `anyone`; *Restricted* deletes it.
+- Settings use `PATCH /files/{id}` with `writersCanShare` and `inheritedPermissionsDisabled`.
+- "Shared with me" lists `sharedWithMe = true` ordered by `sharedWithMeTime desc` and reads `sharingUser`.
+- Suggestions merge three sources: `otherContacts`, `people/me/connections` (People API v1) and the owners and permissions of up to 200 of your Drive files. The key input uses `msvcrt` on Windows and `termios` elsewhere, and falls back to a plain prompt when it is not a terminal.
+
 ---
 
 ## Limitations
@@ -606,6 +690,8 @@ This section is for the curious and for contributors.
 - No synchronization: Driv_term is an interactive browser and transfer tool, not a sync client.
 - No rename, move, copy or permanent delete operations (only create folder, upload, download and move to trash). Moving to the trash is the only way to delete, and it is always reversible.
 - On Windows (and Linux with `python3-tk`) the system dialog selects **one folder at a time**; repeat the option to add more. Several files, however, can be selected together.
+- Sharing is **one item at a time** and only with individual email addresses: no groups, whole domains or expiry dates, and no ownership transfer. One role applies to everyone added in the same step; change individual roles afterwards with `2) Change role`.
+- Email suggestions are not ranked by how often you contact someone and do not include a Google Workspace directory.
 - Items you do not own (for example some "Shared with me" files) cannot be moved to the trash; they are reported as errors while the rest of the selection is processed.
 - Uploaded files are stored as-is: they are **not** converted into native Google Docs/Sheets/Slides.
 - Name search matches names that *contain* the text; it does not search file contents.
@@ -661,6 +747,21 @@ The numbers after `d` or `t` must be in the `#` column of the current listing. V
 **Some items could not be moved to the trash**
 The summary lists the ones that failed and the reason of the first one. The usual cause is `[403]` on files you do not own (for example shared with you). The rest of the selection is still processed.
 
+**`[403] Request had insufficient authentication scopes.` when adding people**
+The saved sign-in does not include the contacts permission, usually because its checkboxes were left unticked on the consent page. Driv_term offers to authorize again: answer yes and tick **all** the checkboxes. You can also log out with `x` and sign in again.
+
+**`[403] People API has not been used in project ... or it is disabled`**
+Enable **People API** in the same Google Cloud project as the Drive API, wait a minute or two and open the share screen again. No new sign-in is needed.
+
+**No email suggestions appear**
+Check the two items above. Suggestions also need some data to exist: if you have no contacts and nothing shared yet, there is nothing to suggest. You can always type the full address.
+
+**`FAIL address: [400] ...` or `[403] ...` when sharing**
+The row names the address that failed and why (for example an invalid address, or you are not allowed to share that item). The other addresses in the same step are still processed.
+
+**`Could not use the clipboard`**
+On Linux install `xclip`, `xsel` or `wl-clipboard`. The link is printed so you can copy it by hand.
+
 ---
 
 ## FAQ
@@ -694,6 +795,30 @@ Non-text files opened with *View* are saved in a `drive_term_*` folder in your s
 
 **How do I completely remove everything?**
 Run with `--reset-config`, delete the `~/.drive_terminal` folder, and revoke access at <https://myaccount.google.com/permissions>.
+
+**Can I share with several people at once?**
+Yes. In `sh N` → `1) Add people`, add as many addresses as you want, then choose one role and an optional message for all of them.
+
+**Can I give different roles to different people in the same step?**
+Not in the same step. Add them, then use `2) Change role` to adjust individuals.
+
+**Can I share several files or folders at once?**
+Not yet. Sharing works on one item at a time.
+
+**Does copying the link make the file public?**
+No. Copying the link does not change who has access. To let anyone with the link open it, use `4) General access` and choose *Anyone with the link*.
+
+**How do I stop sharing?**
+`sh N` → `3) Remove access`, then the numbers of the people (or `all`). Use `4) General access` → `1) Restricted` to disable the public link.
+
+**How do I see what was shared with me, and by whom?**
+Press `c`. The newest items come first and the last column shows who shared each one.
+
+**Do I need to enable anything extra for sharing?**
+Sharing itself only needs the Drive API. For email suggestions, enable **People API** and grant the contacts permissions when you sign in.
+
+**Are my contacts stored anywhere?**
+No. They are loaded into memory when you open the share screen and discarded when the program closes.
 
 ---
 

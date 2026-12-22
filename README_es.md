@@ -22,15 +22,16 @@ Driv_term es un único script de Python que usa **solo la biblioteca estándar d
 12. [Descargas](#descargas)
 13. [Subidas](#subidas)
 14. [Mover a la papelera](#mover-a-la-papelera)
-15. [Documentos, Hojas de cálculo y Presentaciones de Google](#documentos-hojas-de-cálculo-y-presentaciones-de-google)
-16. [Ajuste del rendimiento](#ajuste-del-rendimiento)
-17. [Dónde se guardan tus datos](#dónde-se-guardan-tus-datos)
-18. [Seguridad y privacidad](#seguridad-y-privacidad)
-19. [Opciones de línea de comandos](#opciones-de-línea-de-comandos)
-20. [Cómo funciona por dentro](#cómo-funciona-por-dentro)
-21. [Limitaciones](#limitaciones)
-22. [Solución de problemas](#solución-de-problemas)
-23. [Preguntas frecuentes](#preguntas-frecuentes)
+15. [Compartir](#compartir)
+16. [Documentos, Hojas de cálculo y Presentaciones de Google](#documentos-hojas-de-cálculo-y-presentaciones-de-google)
+17. [Ajuste del rendimiento](#ajuste-del-rendimiento)
+18. [Dónde se guardan tus datos](#dónde-se-guardan-tus-datos)
+19. [Seguridad y privacidad](#seguridad-y-privacidad)
+20. [Opciones de línea de comandos](#opciones-de-línea-de-comandos)
+21. [Cómo funciona por dentro](#cómo-funciona-por-dentro)
+22. [Limitaciones](#limitaciones)
+23. [Solución de problemas](#solución-de-problemas)
+24. [Preguntas frecuentes](#preguntas-frecuentes)
 
 ---
 
@@ -45,6 +46,7 @@ Driv_term es un único script de Python que usa **solo la biblioteca estándar d
 - **Subida y descarga de carpetas completas**, conservando la estructura de directorios.
 - **Explorador amigable para subir.** Pulsa `u` y elige archivos y carpetas con la ventana de archivos de tu sistema (varios a la vez). Se acabó escribir rutas largas. Sin interfaz gráfica (SSH, servidores) pasa automáticamente a rutas escritas.
 - **Descarga y borra varios elementos a la vez.** `d 1-3,5` descarga archivos y carpetas en un solo lote con una barra de progreso, y `t 2,4-6` los mueve a la papelera. `all` selecciona todo.
+- **Compartir desde la terminal.** Comparte un archivo o carpeta con varias personas a la vez (lector, comentador o editor), con un mensaje opcional; cambia permisos, deja de compartir, alterna entre *Restringido* y *Cualquiera con el enlace* y copia el enlace al portapapeles. Mientras escribes un correo aparecen sugerencias debajo, como en Drive.
 - **Una barra de progreso global** con tamaño total, porcentaje, velocidad actual y tiempo estimado restante.
 - **Visor integrado.** Lee archivos de texto, Documentos, Presentaciones y la primera hoja de una Hoja de cálculo de Google directamente en la terminal, con paginación. El resto de archivos se abren con la aplicación predeterminada de tu sistema.
 - **Exportación automática** de los archivos nativos de Google (Documentos, Hojas de cálculo, Presentaciones, Dibujos) a formatos Office/PDF/PNG.
@@ -61,12 +63,13 @@ Driv_term es un único script de Python que usa **solo la biblioteca estándar d
 | --- | --- |
 | `code/Driv_term_en.py` | Código fuente en Python, interfaz en **inglés**. |
 | `code/Driv_term_es.py` | Código fuente en Python, interfaz en **español**. |
+| `code/drive_share.py` | Módulo de compartir usado por **ambas** versiones. Debe estar en la misma carpeta que los `.py`. |
 | `Driv_term_en.exe` | Ejecutable de Windows listo para usar, interfaz en **inglés**. |
 | `Driv_term_es.exe` | Ejecutable de Windows listo para usar, interfaz en **español**. |
 | `README.md` | Este documento en inglés. |
 | `README_es.md` | Este documento en español. |
 
-> Si prefieres no ejecutar un binario ya compilado, ejecuta el código fuente de Python que está en la carpeta `code/`. Es un único archivo legible y puedes revisar todo lo que hace.
+> Si prefieres no ejecutar un binario ya compilado, ejecuta el código fuente de Python que está en la carpeta `code/`. Son unos pocos archivos legibles (uno por idioma más `drive_share.py`) y puedes revisar todo lo que hace.
 
 ---
 
@@ -101,6 +104,8 @@ python3 Driv_term_es.py
 
 En Windows usa `python` en lugar de `python3`. Usa `Driv_term_en.py` para la interfaz en inglés.
 
+Mantén `drive_share.py` en la misma carpeta que el script que ejecutes. Los `.exe` ya lo incluyen.
+
 ### Opción B: ejecutable de Windows
 
 1. Descarga `Driv_term_es.exe` (español) o `Driv_term_en.exe` (inglés) de este repositorio.
@@ -119,11 +124,12 @@ Windows SmartScreen o tu antivirus pueden avisar sobre ejecutables sin firmar de
 Google no permite que programas de terceros usen usuario y contraseña. En su lugar, cada usuario crea su **propio** cliente OAuth gratuito, de modo que la aplicación solo puede acceder a **tu** Drive y al de nadie más. Esto se hace **una sola vez**.
 
 1. Abre la [Consola de Google Cloud](https://console.cloud.google.com/) y **crea un proyecto** (con el nombre que quieras).
-2. Ve a **APIs y servicios → Biblioteca**, busca **Google Drive API** y pulsa **Habilitar**.
+2. Ve a **APIs y servicios → Biblioteca**, busca **Google Drive API** y pulsa **Habilitar**. Haz lo mismo con **People API** (necesaria para las sugerencias de correo al compartir).
 3. Ve a **APIs y servicios → Pantalla de consentimiento de OAuth**:
    - Elige el tipo de usuario **Externo**.
    - Rellena los datos obligatorios de la aplicación (nombre, tu correo).
    - En **Usuarios de prueba**, **añade tu propia dirección de correo de Google**.
+   - En **Acceso a los datos** (o **Ámbitos**), añade `.../auth/drive`, `.../auth/contacts.readonly` y `.../auth/contacts.other.readonly`.
 4. Ve a **APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth**:
    - Tipo de aplicación: **Aplicación de escritorio**.
 5. **Descarga el archivo JSON** (o copia el *ID de cliente* y el *secreto de cliente*).
@@ -178,6 +184,7 @@ Detalles:
 - El programa espera hasta **5 minutos** a que autorices. Pulsa `Ctrl+C` para cancelar.
 - El flujo usa **PKCE** (S256) y un valor `state` aleatorio para protegerse contra interceptaciones y falsificaciones.
 - Si inicias sesión con una cuenta de Google distinta al correo que escribiste, el programa te avisa y usa la cuenta con la que realmente iniciaste sesión.
+- En la página de consentimiento, marca **todas** las casillas (o *Seleccionar todo*). Google deja desmarcados los permisos opcionales y, sin el de contactos, las sugerencias de correo no pueden cargarse. Driv_term lo detecta y te ofrece autorizar de nuevo.
 - Mientras tu aplicación esté en modo "Testing" (pruebas), Google muestra una pantalla de aviso indicando que la app no está verificada. Es normal porque es *mi propia* aplicación: pulsa **Avanzado** y continúa.
 
 ---
@@ -199,6 +206,7 @@ Ruta: Mi unidad / Proyectos
 Pagina 1/1 - 5 elementos
   [numero] abrir | b atras | h inicio | n/p pagina | s buscar | c compartidos conmigo
   d SEL descargar | t SEL papelera | u subir | m nueva carpeta   (SEL: 3 | 1-4 | 1,3,7 | all)
+  sh N compartir | ln N copiar enlace
   r recargar | x cerrar sesion | q salir   (Ctrl+C cancela una transferencia)
 
 >
@@ -216,6 +224,8 @@ Pagina 1/1 - 5 elementos
 
 Las carpetas se listan primero y luego los archivos, ambos ordenados por nombre. La lista está paginada con **15 elementos por página**. El formato se adapta al ancho de tu terminal.
 
+En la vista **Compartidos conmigo** (`c`) salen primero los más recientes y una columna extra muestra quién compartió cada elemento.
+
 ---
 
 ## Referencia de comandos
@@ -229,11 +239,13 @@ Escribe un comando en el prompt `>` y pulsa Enter.
 | `h` | Vuelve a la raíz ("Mi unidad"). |
 | `n` / `p` | Página siguiente / anterior. |
 | `s` | Busca por nombre (elementos cuyo nombre *contiene* el texto que escribas). |
-| `c` | Muestra los archivos **compartidos contigo**. |
+| `c` | Muestra los archivos **compartidos contigo**, los más recientes primero, con una columna *compartido por*. |
 | `d SEL` | Descarga uno o **varios** elementos (archivos y/o carpetas), por ejemplo `d 3`, `d 1-4`, `d 1,3,7`, `d all`. Ver [Seleccionar varios elementos](#seleccionar-varios-elementos). |
 | `t SEL` | Mueve uno o **varios** elementos a la papelera de Drive (tras confirmar). Misma sintaxis de selección que `d`. |
 | `u` | Sube archivos y/o carpetas a la carpeta actual usando el explorador de archivos del sistema. |
 | `m` | Crea una nueva carpeta en la carpeta actual. |
+| `sh N` | Abre la [pantalla de compartir](#compartir) del elemento `N`. |
+| `ln N` | Copia al portapapeles el enlace del elemento `N`. |
 | `r` | Recarga el listado actual. |
 | `x` | Cierra sesión y borra de este equipo el token guardado de esta cuenta. |
 | `q` | Salir. |
@@ -242,6 +254,7 @@ Escribe un comando en el prompt `>` y pulsa Enter.
 Notas:
 
 - `u` y `m` solo funcionan **dentro de una carpeta**, no dentro de resultados de búsqueda ni de "Compartidos conmigo". Entra primero en una carpeta.
+- `sh` y `ln` funcionan en cualquier sitio, también en resultados de búsqueda y en "Compartidos conmigo".
 - Tras una subida, la creación de una carpeta o mover elementos a la papelera, el listado se actualiza automáticamente.
 
 ---
@@ -272,7 +285,7 @@ Tipo    : application/pdf
 Tamano  : 2.4 MB
 
   1) Ver      2) Descargar      3) Informacion
-  4) Mover a la papelera           0) Volver
+  4) Mover a la papelera     5) Compartir     0) Volver
 ```
 
 ### 1) Ver
@@ -296,6 +309,10 @@ Muestra metadatos: ID, nombre, tipo MIME, tamaño, fechas de creación y modific
 ### 4) Mover a la papelera
 
 Tras confirmar (`s`), mueve el archivo a la **papelera de Drive**. **No** es un borrado permanente: puedes restaurar el archivo desde la papelera en Google Drive. Para enviar varios elementos a la vez a la papelera, usa `t` en la pantalla principal (ver [Mover a la papelera](#mover-a-la-papelera)).
+
+### 5) Compartir
+
+Abre la [pantalla de compartir](#compartir) del archivo.
 
 ---
 
@@ -468,6 +485,63 @@ Cómo funciona:
 
 ---
 
+## Compartir
+
+Comparte un archivo o carpeta con `sh N` en la pantalla principal (`N` es el número de la columna `#`), o elige **5) Compartir** en el menú de un archivo. Ofrece lo mismo que el cuadro *Compartir* de Drive.
+
+```
+Compartir 'Proyecto'
+
+Personas con acceso:
+    1  Editor       amigo@gmail.com
+    -  Propietario  tu@gmail.com
+
+Acceso general: Restringido
+
+  1) Añadir personas  2) Cambiar permiso  3) Dejar de compartir
+  4) Acceso general   5) Copiar enlace    6) Configuracion      0) Volver
+```
+
+### Añadir personas
+
+1. Elige `1) Añadir personas` y empieza a escribir un correo. Debajo de la línea salen sugerencias (ver [Sugerencias de correo](#sugerencias-de-correo)).
+2. Pulsa **Enter** para añadir la sugerencia resaltada (o el texto que escribiste). Repite con tantas personas como quieras. Pulsa Enter en una línea vacía para continuar.
+3. Elige el permiso: `1) Editor` (por defecto), `2) Comentador` o `3) Lector`. Se aplica a todas las personas añadidas en este paso.
+4. Elige si quieres notificarlas. Si sí, puedes escribir un mensaje opcional (varias líneas; una línea vacía lo termina, y puedes dejarlo en blanco).
+5. Confirma. Desde este último prompt también puedes pulsar `l` para copiar el enlace, `g` para el acceso general o `s` para la configuración antes de enviar.
+
+Teclas al escribir un correo: **Arriba/Abajo** eligen una sugerencia, **Tab** la completa, **Retroceso** en una línea vacía quita a la última persona añadida y **Esc** cancela. Si escribes algo sin `@`, se le añade `@gmail.com`. Los correos se envían de uno en uno y de cada uno se muestra `OK` o `FAIL` con el motivo.
+
+### Sugerencias de correo
+
+Las sugerencias salen de tus contactos de Google, de las personas con las que has intercambiado correo (lo que Drive llama *otros contactos*) y de las que aparecen en tus archivos de Drive. Se cargan una vez por sesión y solo se guardan en memoria. Necesitan **People API** activada y los permisos de contactos concedidos (ver [Configuración inicial](#configuración-inicial-obtener-las-credenciales-oauth-de-google)). Sin ellos, compartir funciona igualmente, pero tienes que escribir el correo completo.
+
+### Cambiar permisos y dejar de compartir
+
+- `2) Cambiar permiso` y `3) Dejar de compartir` piden los números que aparecen en *Personas con acceso*, con el mismo estilo de siempre (`1,3` o `todos`). El propietario (`-`) no se puede modificar.
+- El acceso heredado de una carpeta superior no se puede quitar desde el propio elemento; Google devuelve un error y no cambia nada.
+
+### Acceso general
+
+`4) Acceso general` alterna entre **Restringido** (solo las personas añadidas) y **Cualquiera con el enlace**, con el permiso que elijas para quien entre por el enlace.
+
+### Copiar enlace
+
+`5) Copiar enlace`, o `ln N` en la pantalla principal, copia el enlace al portapapeles (`clip` en Windows, `pbcopy` en macOS, `wl-copy`, `xclip` o `xsel` en Linux). Si no hay herramienta de portapapeles, el enlace se imprime. Copiar el enlace **no cambia quién tiene acceso**: para eso usa *Acceso general*.
+
+### Configuración
+
+`6) Configuracion` activa o desactiva las opciones que muestra Drive:
+
+- **Permitir que los editores cambien los permisos y los compartan.**
+- **Limitar el acceso a esta carpeta** (solo carpetas).
+
+### Compartidos conmigo
+
+Pulsa `c` en la pantalla principal. Salen primero los más recientes y la columna *compartido por* muestra el correo de quien lo compartió.
+
+---
+
 ## Documentos, Hojas de cálculo y Presentaciones de Google
 
 Los archivos nativos de Google no tienen un tamaño real y no se pueden descargar tal cual, así que se **exportan**. Al descargar un archivo individual eliges el formato. Al descargar una **carpeta**, se usa el primer formato de cada lista.
@@ -524,7 +598,7 @@ Todo vive en una carpeta oculta de tu directorio personal:
 | Archivo | Contenido |
 | --- | --- |
 | `~/.drive_terminal/config.json` | Tu `client_id` y `client_secret` de OAuth. |
-| `~/.drive_terminal/tokens.json` | El token de actualización de cada cuenta con la que iniciaste sesión. |
+| `~/.drive_terminal/tokens.json` | El token de actualización de cada cuenta con la que iniciaste sesión y los permisos que se pidieron para él (así la aplicación vuelve a pedirlos tras una actualización que necesite más). |
 
 En Linux y macOS estos archivos se crean con permisos **`600`** (solo tú puedes leerlos y escribirlos). En Windows, `~` es tu perfil de usuario (`C:\Users\<tu_usuario>`).
 
@@ -539,6 +613,7 @@ Los archivos descargados van donde tú elijas. Los archivos abiertos con **Ver**
 - **Tus propias credenciales.** No se envía nada a ningún servidor que no sea de Google. No hay telemetría, ni analíticas, ni backend de terceros.
 - **Redirecciones seguras.** La capa HTTP solo sigue redirecciones a dominios de Google (`*.googleapis.com`, `*.googleusercontent.com`, `*.google.com`) y rechaza cualquier otra.
 - **Acceso completo a Drive.** La aplicación solicita `https://www.googleapis.com/auth/drive`, que le da acceso de lectura y escritura a tu Drive. Es necesario para explorar todo, subir y enviar archivos a la papelera. Puedes revocarlo en cualquier momento en <https://myaccount.google.com/permissions>.
+- **Contactos (solo lectura).** Para las sugerencias de correo la aplicación también pide `contacts.readonly` y `contacts.other.readonly`. Los contactos se cargan en memoria solo al abrir la pantalla de compartir; nunca se escriben en disco ni se envían a ningún sitio salvo entre tú y Google.
 - **Protege tu archivo de tokens.** Cualquiera que pueda leer `tokens.json` junto con `config.json` puede acceder a tu Drive. No compartas ni subas a un repositorio la carpeta `~/.drive_terminal`.
 - **Cierra sesión** con `x` para borrar el token guardado de la cuenta.
 - **La papelera es reversible.** El programa nunca elimina archivos de forma permanente.
@@ -564,6 +639,7 @@ Esta sección es para los curiosos y para quienes quieran contribuir.
 | `Auth` | Inicio de sesión OAuth 2.0 loopback + PKCE, renovación de tokens (segura entre hilos), almacenamiento de tokens. |
 | `Http` | Capa HTTPS con una conexión persistente **por hilo y host**, reintentos automáticos con espera exponencial y jitter, renovación del token ante un 401 y gestión segura de redirecciones. |
 | `Drive` | Llamadas a la API de Drive v3: listado, búsqueda, listado por lotes, descargas (individual, de carpeta y por lotes con varias selecciones), exportaciones, subidas (archivos y carpetas en un solo lote), creación de carpetas y mover a la papelera. |
+| `drive_share.py` | Pantallas de compartir, llamadas de permisos, acceso general y configuración, carga de contactos y entrada de correo con sugerencias en vivo. Compartido por las dos versiones de idioma. |
 | `FileJob` | Un archivo a descargar, que puede constar de varias partes. |
 | `Progress` | Una barra de progreso global segura entre hilos, con velocidad suavizada y tiempo estimado. |
 | `browse()` / `file_menu()` | La interfaz interactiva de terminal. |
@@ -597,6 +673,14 @@ Esta sección es para los curiosos y para quienes quieran contribuir.
 - Las descargas recursivas usan consultas como `('id1' in parents or 'id2' in parents ...)` en lotes de 30 carpetas y asignan los resultados a sus carpetas padre.
 - Las unidades compartidas (Shared Drives) están soportadas mediante `supportsAllDrives` e `includeItemsFromAllDrives`.
 
+**Compartir**
+
+- Las personas se añaden con un `POST /files/{id}/permissions` por correo, enviados en secuencia (Drive rechaza cambios de permisos concurrentes sobre un mismo archivo). Los permisos se cambian con `PATCH` y se quitan con `DELETE` sobre `/permissions/{id}`.
+- *Cualquiera con el enlace* es un permiso de tipo `anyone`; *Restringido* lo elimina.
+- La configuración usa `PATCH /files/{id}` con `writersCanShare` e `inheritedPermissionsDisabled`.
+- "Compartidos conmigo" lista `sharedWithMe = true` ordenado por `sharedWithMeTime desc` y lee `sharingUser`.
+- Las sugerencias combinan tres fuentes: `otherContacts`, `people/me/connections` (People API v1) y los propietarios y permisos de hasta 200 de tus archivos de Drive. La lectura de teclas usa `msvcrt` en Windows y `termios` en el resto, y cae a un prompt normal si no es una terminal.
+
 ---
 
 ## Limitaciones
@@ -607,6 +691,8 @@ Esta sección es para los curiosos y para quienes quieran contribuir.
 - No hay sincronización: Driv_term es una herramienta interactiva de exploración y transferencia, no un cliente de sincronización.
 - No hay operaciones de renombrar, mover, copiar ni borrado permanente (solo crear carpeta, subir, descargar y mover a la papelera). Mover a la papelera es la única forma de borrar, y siempre es reversible.
 - En Windows (y en Linux con `python3-tk`) la ventana del sistema selecciona **una carpeta cada vez**; repite la opción para añadir más. Los archivos sí se pueden seleccionar varios a la vez.
+- Compartir se hace **de un elemento en un elemento** y solo con correos individuales: no hay grupos, dominios completos, fechas de caducidad ni transferencia de propiedad. Un mismo permiso se aplica a todas las personas añadidas en el mismo paso; cambia los individuales después con `2) Cambiar permiso`.
+- Las sugerencias de correo no se ordenan por frecuencia de contacto y no incluyen el directorio de Google Workspace.
 - Los elementos que no son tuyos (por ejemplo algunos archivos de "Compartidos conmigo") no se pueden mover a la papelera; se indican como errores mientras se procesa el resto de la selección.
 - Los archivos subidos se guardan tal cual: **no** se convierten en Documentos/Hojas/Presentaciones nativos de Google.
 - La búsqueda por nombre encuentra nombres que *contienen* el texto; no busca en el contenido de los archivos.
@@ -662,6 +748,21 @@ Los números después de `d` o `t` deben estar en la columna `#` del listado act
 **Algunos elementos no se pudieron mover a la papelera**
 El resumen indica cuáles fallaron y el motivo del primero. La causa habitual es un `[403]` en archivos que no son tuyos (por ejemplo, compartidos contigo). El resto de la selección se procesa igualmente.
 
+**`[403] Request had insufficient authentication scopes.` al añadir personas**
+El inicio de sesión guardado no incluye el permiso de contactos, normalmente porque sus casillas quedaron desmarcadas en la página de consentimiento. Driv_term te ofrece autorizar de nuevo: responde que sí y marca **todas** las casillas. También puedes cerrar sesión con `x` y volver a entrar.
+
+**`[403] People API has not been used in project ... or it is disabled`**
+Activa **People API** en el mismo proyecto de Google Cloud que la API de Drive, espera uno o dos minutos y abre otra vez la pantalla de compartir. No hace falta iniciar sesión de nuevo.
+
+**No aparecen sugerencias de correo**
+Revisa los dos puntos anteriores. Además, tiene que haber datos: si no tienes contactos ni nada compartido, no hay nada que sugerir. Siempre puedes escribir el correo completo.
+
+**`FAIL correo: [400] ...` o `[403] ...` al compartir**
+La fila indica qué correo falló y por qué (por ejemplo, un correo no válido o que no tienes permiso para compartir ese elemento). Los demás correos del mismo paso se procesan igualmente.
+
+**`No se pudo usar el portapapeles`**
+En Linux instala `xclip`, `xsel` o `wl-clipboard`. El enlace se imprime para que lo copies a mano.
+
 ---
 
 ## Preguntas frecuentes
@@ -695,6 +796,30 @@ Los archivos que no son de texto abiertos con *Ver* se guardan en una carpeta `d
 
 **¿Cómo elimino todo por completo?**
 Ejecuta con `--reset-config`, borra la carpeta `~/.drive_terminal` y revoca el acceso en <https://myaccount.google.com/permissions>.
+
+**¿Puedo compartir con varias personas a la vez?**
+Sí. En `sh N` → `1) Añadir personas`, añade tantos correos como quieras y elige un permiso y un mensaje opcional para todos.
+
+**¿Puedo dar permisos distintos a cada persona en el mismo paso?**
+No en el mismo paso. Añádelas y usa `2) Cambiar permiso` para ajustar a cada una.
+
+**¿Puedo compartir varios archivos o carpetas a la vez?**
+Todavía no. Compartir funciona con un elemento cada vez.
+
+**¿Copiar el enlace hace público el archivo?**
+No. Copiar el enlace no cambia quién tiene acceso. Para que cualquiera con el enlace pueda abrirlo, usa `4) Acceso general` y elige *Cualquiera con el enlace*.
+
+**¿Cómo dejo de compartir?**
+`sh N` → `3) Dejar de compartir` y los números de las personas (o `todos`). Usa `4) Acceso general` → `1) Restringido` para desactivar el enlace público.
+
+**¿Cómo veo lo que han compartido conmigo y quién lo hizo?**
+Pulsa `c`. Salen primero los más recientes y la última columna muestra quién compartió cada uno.
+
+**¿Tengo que activar algo extra para compartir?**
+Compartir en sí solo necesita la API de Drive. Para las sugerencias de correo, activa **People API** y concede los permisos de contactos al iniciar sesión.
+
+**¿Se guardan mis contactos en algún sitio?**
+No. Se cargan en memoria al abrir la pantalla de compartir y se descartan al cerrar el programa.
 
 ---
 
