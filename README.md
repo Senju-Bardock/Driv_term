@@ -751,7 +751,7 @@ The summary lists the ones that failed and the reason of the first one. The usua
 The saved sign-in does not include the contacts permission, usually because its checkboxes were left unticked on the consent page. Driv_term offers to authorize again: answer yes and tick **all** the checkboxes. You can also log out with `x` and sign in again.
 
 **`[403] People API has not been used in project ... or it is disabled`**
-Enable **People API** in the same Google Cloud project as the Drive API, wait a minute or two and open the share screen again. No new sign-in is needed.
+Enable **People API** in the same Google Cloud project as the Drive API, wait a minute or two and open the share screen again. No new sign-in is needed. This happens even if you already granted the contacts permission: see the FAQ *Why don't my contacts load if I already granted the permission?*
 
 **No email suggestions appear**
 Check the two items above. Suggestions also need some data to exist: if you have no contacts and nothing shared yet, there is nothing to suggest. You can always type the full address.
@@ -813,6 +813,9 @@ No. Copying the link does not change who has access. To let anyone with the link
 
 **How do I see what was shared with me, and by whom?**
 Press `c`. The newest items come first and the last column shows who shared each one.
+
+**Why don't my contacts load if I already granted the permission?**
+Two different things are needed, and having one does not give you the other. The **permission** is your consent when you sign in (the contacts checkboxes). **People API** is a switch in your Google Cloud project, and it is off by default. If the API is disabled you get `[403] People API has not been used in project ... or it is disabled` even though you granted everything. Enable it in **APIs & Services → Library** (same project as the Drive API), wait a minute or two and open the share screen again. No new sign-in is needed. The opposite case, `insufficient authentication scopes`, means the API is on but the permission was not granted; see [Troubleshooting](#troubleshooting).
 
 **Do I need to enable anything extra for sharing?**
 Sharing itself only needs the Drive API. For email suggestions, enable **People API** and grant the contacts permissions when you sign in.
