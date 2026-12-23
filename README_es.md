@@ -752,7 +752,7 @@ El resumen indica cuáles fallaron y el motivo del primero. La causa habitual es
 El inicio de sesión guardado no incluye el permiso de contactos, normalmente porque sus casillas quedaron desmarcadas en la página de consentimiento. Driv_term te ofrece autorizar de nuevo: responde que sí y marca **todas** las casillas. También puedes cerrar sesión con `x` y volver a entrar.
 
 **`[403] People API has not been used in project ... or it is disabled`**
-Activa **People API** en el mismo proyecto de Google Cloud que la API de Drive, espera uno o dos minutos y abre otra vez la pantalla de compartir. No hace falta iniciar sesión de nuevo.
+Activa **People API** en el mismo proyecto de Google Cloud que la API de Drive, espera uno o dos minutos y abre otra vez la pantalla de compartir. No hace falta iniciar sesión de nuevo. Pasa incluso si ya concediste el permiso de contactos: mira la FAQ *¿Por qué no se cargan mis contactos si ya di el permiso?*
 
 **No aparecen sugerencias de correo**
 Revisa los dos puntos anteriores. Además, tiene que haber datos: si no tienes contactos ni nada compartido, no hay nada que sugerir. Siempre puedes escribir el correo completo.
@@ -814,6 +814,9 @@ No. Copiar el enlace no cambia quién tiene acceso. Para que cualquiera con el e
 
 **¿Cómo veo lo que han compartido conmigo y quién lo hizo?**
 Pulsa `c`. Salen primero los más recientes y la última columna muestra quién compartió cada uno.
+
+**¿Por qué no se cargan mis contactos si ya di el permiso?**
+Hacen falta dos cosas distintas y tener una no te da la otra. El **permiso** es tu consentimiento al iniciar sesión (las casillas de contactos). **People API** es un interruptor de tu proyecto de Google Cloud y viene desactivado por defecto. Si la API está desactivada, sale `[403] People API has not been used in project ... or it is disabled` aunque hayas concedido todo. Actívala en **APIs y servicios → Biblioteca** (el mismo proyecto que la API de Drive), espera uno o dos minutos y abre otra vez la pantalla de compartir. No hace falta iniciar sesión de nuevo. El caso contrario, `insufficient authentication scopes`, significa que la API está activa pero no se concedió el permiso; ver [Solución de problemas](#solución-de-problemas).
 
 **¿Tengo que activar algo extra para compartir?**
 Compartir en sí solo necesita la API de Drive. Para las sugerencias de correo, activa **People API** y concede los permisos de contactos al iniciar sesión.
